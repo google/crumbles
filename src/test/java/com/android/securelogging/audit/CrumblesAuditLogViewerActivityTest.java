@@ -44,6 +44,7 @@ import androidx.work.testing.WorkManagerTestInitHelper;
 import com.android.securelogging.CrumblesConstants;
 import com.android.securelogging.CrumblesDataStoreHolder;
 import com.android.securelogging.CrumblesDeviceCredentialGate;
+import com.android.securelogging.CrumblesExternalPublicKeyManager;
 import com.android.securelogging.CrumblesLogsEncryptor;
 import com.android.securelogging.CrumblesMain;
 import com.android.securelogging.R;
@@ -89,6 +90,10 @@ public class CrumblesAuditLogViewerActivityTest {
     Security.addProvider(new FakeAndroidKeyStoreProvider());
     FakeAndroidKeyStoreSpi.keystoreEntries.clear();
     FakeAndroidKeyStoreSpi.isStrongBoxSupported = true;
+    // The key preferences store and the key manager are process-wide singletons. Drop those that
+    // an earlier test made: they keep its store, whose HMAC key is gone from the fake Keystore.
+    ReflectionHelpers.setStaticField(CrumblesDataStoreHolder.class, "instance", null);
+    ReflectionHelpers.setStaticField(CrumblesExternalPublicKeyManager.class, "instance", null);
     Context context = ApplicationProvider.getApplicationContext();
     WorkManagerTestInitHelper.initializeTestWorkManager(
         context,
@@ -261,10 +266,6 @@ public class CrumblesAuditLogViewerActivityTest {
                 .get())
         .hasSize(1);
     expect.that(persistedEventTypes()).containsExactly("AUDIT_LOG_CLEARED");
-    CrumblesDataStoreHolder.getInstance(context)
-        .updateDataAsync(
-            preferences -> preferences.toBuilder().clearInternalKeyFingerprint().build())
-        .get();
   }
 
   @Test

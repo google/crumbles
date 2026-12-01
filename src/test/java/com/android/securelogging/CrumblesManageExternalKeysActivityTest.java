@@ -235,6 +235,12 @@ public class CrumblesManageExternalKeysActivityTest {
     when(mockPublicKeyManager.getSavedExternalPublicKeys()).thenReturn(ImmutableList.of());
     // And: The CrumblesAppAuditLogger singleton is replaced with our mock for this test class.
     CrumblesAppAuditLogger.setInstanceForTest(mockAuditLogger);
+    // The key preferences store and the key manager are process-wide singletons, which keep the
+    // store and the encryptor of the test that made them. Drop them, and the store's HMAC key, so
+    // that the activity makes them anew over an empty store.
+    FakeAndroidKeyStoreSpi.keystoreEntries.clear();
+    ReflectionHelpers.setStaticField(CrumblesDataStoreHolder.class, "instance", null);
+    ReflectionHelpers.setStaticField(CrumblesExternalPublicKeyManager.class, "instance", null);
   }
 
   @After
